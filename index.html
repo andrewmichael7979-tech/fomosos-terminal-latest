@@ -36,17 +36,39 @@
 </head>
 <body class="min-h-screen bg-bg font-sans text-sm">
 
-  <!-- AUTH - Bloom style -->
+  <!-- AUTH -->
   <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-black">
-    <div class="w-full max-w-sm bg-[#1a1a1a] rounded-2xl p-8 text-center border border-[#2a2a2a] shadow-2xl">
-      <div class="mx-auto w-14 h-14 rounded-xl bg-white flex items-center justify-center text-2xl mb-5 font-bold text-black">F</div>
-      <h1 class="text-2xl font-bold text-white">FOMOSOS</h1>
-      <h2 class="text-lg font-semibold text-white mt-5">Start Trading Instantly</h2>
-      <p class="text-muted mt-1 text-sm">Link your Telegram to start trading</p>
-      <a id="connect-telegram-btn" href="https://t.me/tradefomosos_bot?start=webauth" class="mt-7 block w-full py-3.5 rounded-xl bg-[#229ED9] hover:bg-[#1a8bc7] font-semibold text-white text-center transition">
-        ✈️ Connect Telegram
-      </a>
-      <p class="text-xs text-muted mt-5 leading-relaxed">Connected via Telegram API,<br>no personal data is stored.</p>
+    <div class="w-full max-w-md">
+      <div class="text-center mb-8">
+        <h1 class="text-4xl font-extrabold"><span class="text-accent">FOMO</span>SOS</h1>
+        <p class="text-muted mt-2">Trading Terminal</p>
+      </div>
+      <div class="flex mb-6 bg-card rounded-lg p-1">
+        <button id="tab-login" class="flex-1 py-2 rounded font-medium bg-accent text-bg">Sign In</button>
+        <button id="tab-register" class="flex-1 py-2 rounded font-medium text-muted">Sign Up</button>
+        <button id="tab-telegram" class="flex-1 py-2 rounded font-medium text-muted">Telegram</button>
+      </div>
+      <form id="login-form" class="space-y-4">
+        <div><label class="text-sm text-muted">Email</label><input type="email" id="login-email" required class="w-full mt-1 rounded bg-card border border-line px-4 py-3 outline-none focus:border-accent"></div>
+        <div><label class="text-sm text-muted">Password</label><input type="password" id="login-password" required class="w-full mt-1 rounded bg-card border border-line px-4 py-3 outline-none focus:border-accent"></div>
+        <button type="submit" class="w-full py-3 rounded bg-accent font-bold text-bg">Sign In</button>
+        <p id="login-error" class="text-red text-sm text-center"></p>
+      </form>
+      <form id="register-form" class="space-y-4 hidden">
+        <div><label class="text-sm text-muted">Full Name</label><input type="text" id="reg-name" required class="w-full mt-1 rounded bg-card border border-line px-4 py-3 outline-none focus:border-accent"></div>
+        <div><label class="text-sm text-muted">Email</label><input type="email" id="reg-email" required class="w-full mt-1 rounded bg-card border border-line px-4 py-3 outline-none focus:border-accent"></div>
+        <div><label class="text-sm text-muted">Password</label><input type="password" id="reg-password" required minlength="6" class="w-full mt-1 rounded bg-card border border-line px-4 py-3 outline-none focus:border-accent"></div>
+        <div><label class="text-sm text-muted">Confirm Password</label><input type="password" id="reg-confirm" required class="w-full mt-1 rounded bg-card border border-line px-4 py-3 outline-none focus:border-accent"></div>
+        <button type="submit" class="w-full py-3 rounded bg-accent font-bold text-bg">Create Account</button>
+        <p id="reg-error" class="text-red text-sm text-center"></p>
+      </form>
+      <div id="telegram-form" class="space-y-6 hidden text-center">
+        <div class="mx-auto w-14 h-14 rounded-xl bg-white flex items-center justify-center text-2xl font-bold text-black">F</div>
+        <h2 class="text-xl font-semibold text-white">Start Trading Instantly</h2>
+        <p class="text-muted text-sm">Link your Telegram to start trading</p>
+        <a href="https://t.me/tradefomosos_bot?start=webauth" class="block w-full py-3.5 rounded-xl bg-[#229ED9] font-bold text-white">✈️ Connect Telegram</a>
+        <p class="text-xs text-muted">Connected via Telegram API, no personal data is stored.</p>
+      </div>
     </div>
   </div>
 
@@ -227,10 +249,48 @@
     const getMode=()=>localStorage.getItem(MODE_KEY)||'demo';
     const setMode=m=>localStorage.setItem(MODE_KEY,m);
 
-    // Auth is now Telegram-only (Bloom style)
-    // Old tab/form handlers removed to prevent errors
+    // Tab switching
+    function switchAuthTab(tab) {
+      ['login','register','telegram'].forEach(t => {
+        const btn = document.getElementById('tab-'+t);
+        const form = document.getElementById(t+'-form');
+        if (btn) btn.className = 'flex-1 py-2 rounded font-medium ' + (t===tab ? 'bg-accent text-bg' : 'text-muted');
+        if (form) form.classList.toggle('hidden', t!==tab);
+      });
+    }
+    document.getElementById('tab-login').onclick = () => switchAuthTab('login');
+    document.getElementById('tab-register').onclick = () => switchAuthTab('register');
+    document.getElementById('tab-telegram').onclick = () => switchAuthTab('telegram');
 
-    // Real Telegram Login Widget callback
+    document.getElementById('register-form').onsubmit = e => {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const email = document.getElementById('reg-email').value.trim().toLowerCase();
+      const pass = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-confirm').value;
+      const err = document.getElementById('reg-error');
+      if (pass !== confirm) return err.textContent = 'Passwords do not match';
+      if (pass.length < 6) return err.textContent = 'Min 6 characters';
+      const users = getUsers();
+      if (users[email]) return err.textContent = 'Account exists';
+      users[email] = { name, password: btoa(pass), demoBalances:{USDT:10000,BTC:0.15,ETH:2.4,SOL:45,USDC:5000,USD:8000}, liveBalances:{USDT:0,BTC:0,ETH:0,SOL:0,USDC:0,USD:0}, trades:[], alerts:[], wallet:null, copies:[], telegram:null, tgWallet:null };
+      saveUsers(users);
+      setSession(email);
+      showTerminal();
+    };
+
+    document.getElementById('login-form').onsubmit = e => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-password').value;
+      const users = getUsers();
+      const err = document.getElementById('login-error');
+      if (!users[email] || users[email].password !== btoa(pass)) return err.textContent = 'Invalid credentials';
+      setSession(email);
+      showTerminal();
+    };
+
+    // Telegram Login callback
     window.onTelegramAuth = function(user) {
       const email = `tg_${user.id}@fomosos.local`;
       const users = getUsers();
