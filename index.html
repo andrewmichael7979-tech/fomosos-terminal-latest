@@ -432,17 +432,23 @@
     setInterval(()=>{pairs.forEach(p=>{p.price*=(1+(Math.random()-0.5)*0.0008);p.change+=(Math.random()-0.5)*0.03;});updatePriceDisplay();renderOrderBook();renderPairs();},2000);
     setInterval(fetchRealPrices,30000);
 
-    // Auto-open if Telegram auth param present
-    const urlParams = new URLSearchParams(window.location.search);
-    const tgUser = urlParams.get('tg_user');
-    if (tgUser) {
-      try {
-        const user = JSON.parse(decodeURIComponent(tgUser));
-        window.onTelegramAuth(user);
-      } catch(e) {}
-    }
-
-    if(getSession())showTerminal();
+    // Auto-open if Telegram auth param present — runs immediately
+    (function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const tgUser = urlParams.get('tg_user');
+      if (tgUser) {
+        try {
+          const user = JSON.parse(decodeURIComponent(tgUser));
+          if (user && user.id) {
+            window.onTelegramAuth(user);
+            return;
+          }
+        } catch(e) {
+          console.error('Auth parse error', e);
+        }
+      }
+      if (getSession()) showTerminal();
+    })();
   </script>
 </body>
 </html>
